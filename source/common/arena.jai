@@ -137,25 +137,25 @@ resetArena :: (arena : *Arena, to_offset := 0, $zero_memory := true) {
     arena.occupied = to_offset;
 }
 
-autoResetArena :: (arena : *Arena, $zero_memory := true) #expand {
+autoResetArena :: (arena : *Arena, $zero_memory := true, $caller := #scope_caller) #expand {
     __arena_marker := arena.occupied;
-    `defer resetArena(arena, __arena_marker, zero_memory);
+    defer,scope(caller) resetArena(arena, __arena_marker, zero_memory);
 }
 
-autoResetPerFrameArenas :: ($zero_memory := true, location := #caller_location) #expand {
+autoResetPerFrameArenas :: ($zero_memory := true, location := #caller_location, $caller := #scope_caller) #expand {
     auto_reset_arena_offset   := context.pet.arenas.per_frame.occupied;
     auto_reset_storage_marker := Basic.get_temporary_storage_mark();
 
-    `defer {
+    defer,scope(caller) {
         resetArena(*context.pet.arenas.per_frame, auto_reset_arena_offset, zero_memory);
         Basic.set_temporary_storage_mark(auto_reset_storage_marker, location);
     }
 }
 
-replacePerFrameArenaForScope :: (arena : Arena) #expand {
+replacePerFrameArenaForScope :: (arena : Arena, $caller := #scope_caller) #expand {
     old_arena := context.pet.arenas.per_frame;
     context.pet.arenas.per_frame = arena;
-    `defer context.pet.arenas.per_frame = old_arena;
+    defer,scope(caller) context.pet.arenas.per_frame = old_arena;
 }
 
 #scope_file

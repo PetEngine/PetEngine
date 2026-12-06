@@ -648,6 +648,8 @@ Hash_Table :: #import "Hash_Table";
 }
 
 initRuntimeAndCallEntryPoint :: () {
+    context.thread_index = 0;
+
     context.print_style.default_format_int.digits_per_comma                                = 3;
     context.print_style.default_format_int.comma_string                                    = "'";
     context.print_style.default_format_float.thousand_separators                           = true;

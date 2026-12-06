@@ -78,11 +78,13 @@ processWindowsEvents :: () -> bool {
     return !quit;
 }
 
-for_expansion :: (list : *WindowManager.WindowsList, body : Code, flags : For_Flags) #expand {
+for_expansion :: (list : *WindowManager.WindowsList, body : Code, flags : For_Flags, iterators_scope : Scope, body_scope : Scope) #expand {
     #assert flags & .POINTER "The only way to iterate over WindowManager.WindowsList is by pointer";
 
-    `it       := list.first;
-    `it_index : int;
+    it       := list.first;
+    it_index : int;
+
+    #scope_bind(iterators_scope)(it, it_index);
 
     while it {
         assert(it.id != Window.INVALID_ID);
@@ -96,7 +98,7 @@ for_expansion :: (list : *WindowManager.WindowsList, body : Code, flags : For_Fl
         next      := it.next;
         increment := 1;
 
-        #insert(
+        #insert,scope(body_scope) (
             continue = { it = next; it_index += increment; continue; },
             remove   = { destroyWindow(it); increment = 0; }
         ) body;

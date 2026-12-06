@@ -33,9 +33,9 @@ tryLock :: (mutex : *Mutex, $shared := false) -> bool #no_context {
     }
 }
 
-scopedLock :: (mutex : *Mutex, $shared := false) #expand #no_context {
+scopedLock :: (mutex : *Mutex, $shared := false, $caller := #scope_caller) #expand #no_context {
     lock(mutex, shared);
-    `defer unlock(mutex, shared);
+    defer,scope(caller) unlock(mutex, shared);
 }
 
 RecursiveMutex :: struct {
@@ -84,7 +84,7 @@ tryLock :: (mutex : *RecursiveMutex) -> bool #no_context {
     }
 }
 
-scopedLock :: (mutex : *RecursiveMutex) #expand #no_context {
+scopedLock :: (mutex : *RecursiveMutex, $caller := #scope_caller) #expand #no_context {
     lock(mutex);
-    `defer unlock(mutex);
+    defer,scope(caller) unlock(mutex);
 }

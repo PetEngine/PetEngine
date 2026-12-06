@@ -3,7 +3,7 @@ convertGLTFModel :: (
     name                     : string,
     texture_conversion_rules : *Hash_Table.Table(string, TextureConversionRule)
 ) -> bool {
-    FAILURE_CODE :: #code { `return false; };
+    FAILURE_CODE :: #code { return,invoker false; };
 
     file_data, error := readEntireFile(exchange_filename);
     gltfCheck(error == .NONE, FAILURE_CODE);
@@ -200,7 +200,7 @@ ParseStatus :: enum u8 {
 
 getChild :: (parent : *JSON_Object, name : string, $type : Type, $optional := false) -> type, ParseStatus {
     result       : type;
-    FAILURE_CODE :: #code { `return result, .FAIL; };
+    FAILURE_CODE :: #code { return,invoker result, .FAIL; };
 
     child := Hash_Table.table_find_pointer(parent, name);
 
@@ -216,7 +216,7 @@ getChild :: (parent : *JSON_Object, name : string, $type : Type, $optional := fa
 
 getAs :: (child : JSON_Value, $type : Type) -> type, bool {
     result       : type;
-    FAILURE_CODE :: #code { `return result, false; };
+    FAILURE_CODE :: #code { return,invoker result, false; };
 
     #if type == {
         case bool;
@@ -410,7 +410,7 @@ getAs :: (child : JSON_Value, $type : Type) -> type, bool {
 // We ignore samplers. But is it ok? I hope so...
 parseTextures :: (gltf : *JSON_Object, model_name : string) -> [..] string, bool {
     textures : [..] string;
-    FAILURE_CODE :: #code { `return textures, false; };
+    FAILURE_CODE :: #code { return,invoker textures, false; };
 
     gltf_textures, status := getChild(gltf, "textures", [] JSON_Value, true);
     if status != .SUCCESS return textures, status == .CHILD_NOT_FOUND;
@@ -458,7 +458,7 @@ parseTextures :: (gltf : *JSON_Object, model_name : string) -> [..] string, bool
 // @TODO: #GLTF. Support "texCoord" property in "*Texture" descriptors
 parseMaterials :: (gltf : *JSON_Object) -> [..] ModelFile.Material, bool {
     materials    : [..] ModelFile.Material;
-    FAILURE_CODE :: #code { `return materials, false; };
+    FAILURE_CODE :: #code { return,invoker materials, false; };
 
     gltf_materials, status := getChild(gltf, "materials", [] JSON_Value, true);
     if status != .SUCCESS return materials, status == .CHILD_NOT_FOUND;
@@ -616,7 +616,7 @@ parseMaterials :: (gltf : *JSON_Object) -> [..] ModelFile.Material, bool {
 
 parseBuffers :: (gltf : *JSON_Object, exchange_filename : string) -> GLTF_Buffers, bool {
     buffers : GLTF_Buffers;
-    FAILURE_CODE :: #code { `return buffers, false; };
+    FAILURE_CODE :: #code { return,invoker buffers, false; };
 
     gltf_buffers, status := getChild(gltf, "buffers", [] JSON_Value);
     if status != .SUCCESS return buffers, false;
@@ -660,7 +660,7 @@ parseBuffers :: (gltf : *JSON_Object, exchange_filename : string) -> GLTF_Buffer
 // @TODO: #GLTF. Support animations
 parseMeshes :: (gltf : *JSON_Object) -> [..] GLTF_Mesh, bool {
     meshes    : [..] GLTF_Mesh;
-    FAILURE_CODE :: #code { `return meshes, false; };
+    FAILURE_CODE :: #code { return,invoker meshes, false; };
 
     gltf_scenes, status := getChild(gltf, "scenes", [] JSON_Value);
     if status != .SUCCESS return meshes, false;
@@ -792,7 +792,7 @@ parseMeshes :: (gltf : *JSON_Object) -> [..] GLTF_Mesh, bool {
 
 // @TODO: #GLTF. Support "matrix" property
 parseMatrix :: (gltf_node : *JSON_Object) -> (matrix : m3x4, inv_matrix : m3x4, status : ParseStatus) {
-    FAILURE_CODE :: #code { `return IDENTITY_3X4, IDENTITY_3X4, .FAIL; };
+    FAILURE_CODE :: #code { return,invoker IDENTITY_3X4, IDENTITY_3X4, .FAIL; };
 
     gltf_matrix, status := getChild(gltf_node, "matrix", m4x4, true);
     gltfCheck(status == .CHILD_NOT_FOUND, FAILURE_CODE, "matrix is not supported in nodes yet");
@@ -865,7 +865,7 @@ parseAccessor :: (
     gltf_buffer_views   : [] JSON_Value,
     $stream             : GLTF_Mesh.Stream
 ) -> bool {
-    FAILURE_CODE :: #code { `return false; };
+    FAILURE_CODE :: #code { return,invoker false; };
 
     gltf_accessor := gltf_accessors[gltf_accessor_index];
     gltfCheck(gltf_accessor.type == .OBJECT, FAILURE_CODE);
@@ -937,7 +937,7 @@ parseAccessor :: (
 }
 
 accessorTypeAndComponentTypeToType :: (accessor_type : string, component_type : u16) -> Type {
-    FAILURE_CODE :: #code { `return void; };
+    FAILURE_CODE :: #code { return,invoker void; };
 
     GL_BYTE           : u16 : 0x1400;
     GL_UNSIGNED_BYTE  : u16 : 0x1401;
@@ -1019,7 +1019,7 @@ uniteBuffersAndRemapMeshes :: (buffers : GLTF_Buffers, gltf_meshes : [..] GLTF_M
     vertices     : [..] VertexType;
     indices      : [..] u32;
     meshes       : [] ModelFile.Mesh;
-    FAILURE_CODE :: #code { `return vertices, indices, meshes, false; };
+    FAILURE_CODE :: #code { return,invoker vertices, indices, meshes, false; };
 
     Basic.array_reserve(*vertices, 1_000_000);
     Basic.array_reserve(*indices,  1_000_000);
@@ -1092,7 +1092,7 @@ makeVertex :: (buffers : GLTF_Buffers, mesh : GLTF_Mesh, vertex_index : s64, $fo
     return true;
 } {
     vertex       : VertexType;
-    FAILURE_CODE :: #code { `return vertex, false; };
+    FAILURE_CODE :: #code { return,invoker vertex, false; };
 
     count := mesh.count_by_stream[GLTF_Mesh.Stream.POSITION];
     {

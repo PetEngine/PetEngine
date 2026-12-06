@@ -124,19 +124,15 @@ toView :: inline (array : StaticArray) -> [] array.T #no_context {
     return toView(array.data.data, array.count);
 }
 
-for_expansion :: (array : *StaticArray, body : Code, flags : For_Flags) #expand {
-    REVERSE :: cast(bool) (flags & .REVERSE);
+for_expansion :: (array : *StaticArray, body : Code, flags : For_Flags, iterators_scope : Scope, body_scope : Scope) #expand {
+    REVERSE :: cast(bool, flags & .REVERSE);
+    POINTER :: cast(bool, flags & .POINTER);
 
-    last_index := array.count - 1;
+    view : [] array.T = .{ array.count, array.data.data };
 
-    for <=REVERSE `it_index : 0 .. last_index {
-        #if flags & .POINTER {
-            `it := *array.data[it_index];
-        } else {
-            `it := array.data[it_index];
-        }
-
-        #insert(remove = #assert false "Remove statement is not supported for StaticArray") body;
+    for <=REVERSE *=POINTER view {
+        #scope_bind(iterators_scope)(it, it_index);
+        #insert,scope(body_scope)(remove = #assert false "Remove statement is not supported for StaticArray") body;
     }
 }
 

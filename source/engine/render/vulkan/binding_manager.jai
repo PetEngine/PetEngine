@@ -475,6 +475,7 @@ createVulkanResourceDescriptorSetLayout :: ($set : DescriptorSet, slots : [] Des
     device  := cast(*VulkanDevice)         context.pet.render.device;
     manager := cast(*VulkanBindingManager) context.pet.render.binding_manager;
 
+    // #CompilerBug: It doesn't work with scopes, only with backticks
     pushBindingLayout :: (type : VkDescriptorType, count : u32) #expand {
         `binding_layouts_it.binding         = cast(u32) `it;
         `binding_layouts_it.descriptorType  = type;
@@ -483,8 +484,6 @@ createVulkanResourceDescriptorSetLayout :: ($set : DescriptorSet, slots : [] Des
 
         `binding_layouts_it += 1;
     }
-
-    layout := getResourceDescriptorSetLayout(set);
 
     binding_layouts    : [BindingManager.MAX_DESCRIPTOR_SET_SLOTS] VkDescriptorSetLayoutBinding;
     binding_layouts_it := binding_layouts.data;
@@ -503,6 +502,7 @@ createVulkanResourceDescriptorSetLayout :: ($set : DescriptorSet, slots : [] Des
         }
     }
     assert(binding_layouts_it <= binding_layouts.data + binding_layouts.count);
+    assert(binding_layouts_it == binding_layouts.data + slots.count);
 
     create_info := VkDescriptorSetLayoutCreateInfo.{
         bindingCount = cast(u32, binding_layouts_it - binding_layouts.data),
@@ -512,6 +512,8 @@ createVulkanResourceDescriptorSetLayout :: ($set : DescriptorSet, slots : [] Des
     if device.descriptor_buffers_supported {
         create_info.flags |= .VK_DESCRIPTOR_SET_LAYOUT_CREATE_DESCRIPTOR_BUFFER_BIT_EXT;
     }
+
+    layout := getResourceDescriptorSetLayout(set);
 
     debugCheckVK(vkCreateDescriptorSetLayout(device.device, *create_info, null, *layout.layout));
     setVulkanObjectName(layout.layout, "Descriptor Set Layout/%", set);

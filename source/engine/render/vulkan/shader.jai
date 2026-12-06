@@ -57,7 +57,7 @@ resetVulkanShaderManager :: () {
 
         waitVulkanDeviceIdle();
 
-        for reset_data.data {
+        for * reset_data.data {
             if it.pipeline {
                 vkDestroyPipeline(device.device, it.pipeline, null);
                 it.pipeline = VK_NULL_HANDLE;

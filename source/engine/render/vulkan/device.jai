@@ -1083,6 +1083,7 @@ END;
     return selected_physical_device_info.properties2.properties.apiVersion;
 }
 
+// #CompilerBug: It doesn't work with scopes, only with backticks
 findQueueFamily :: ($condition : Code) #expand {
     queues_in_family_used_it := `queues_in_family_used;
 
@@ -1150,6 +1151,7 @@ END;
 
     queues_in_family_used := pushToArena(*context.pet.arenas.per_frame, u32, queue_family_properties.count);
 
+    // #CompilerBug: It doesn't work with scopes, only with backticks
     // Find queue family indices
     for * queue_it : device.queues {
         queue_type := cast(QueueType) it_index;
