@@ -1307,15 +1307,15 @@ createVirtualDevice :: (enabled_device_extensions : *[..] string) {
     {
         available_swapchain_maintenance1_features :  VkPhysicalDeviceSwapchainMaintenance1FeaturesEXT;
         available_descriptor_buffer_features      := VkPhysicalDeviceDescriptorBufferFeaturesEXT.{ pNext = *available_swapchain_maintenance1_features };
-        available_dynamic_rendering_features      :  VkPhysicalDeviceDynamicRenderingFeatures;
-        available_features_1_2                    := VkPhysicalDeviceVulkan12Features.{ pNext = *available_dynamic_rendering_features };
+        available_features_1_3                    :  VkPhysicalDeviceVulkan13Features;
+        available_features_1_2                    := VkPhysicalDeviceVulkan12Features.{ pNext = *available_features_1_3 };
         available_features_1_1                    := VkPhysicalDeviceVulkan11Features.{ pNext = *available_features_1_2 };
         available_features                        := VkPhysicalDeviceFeatures2.{ pNext = *available_features_1_1 };
 
         if device.descriptor_buffers_supported {
-            available_dynamic_rendering_features.pNext = *available_descriptor_buffer_features;
+            available_features_1_3.pNext = *available_descriptor_buffer_features;
         } else {
-            available_dynamic_rendering_features.pNext = *available_swapchain_maintenance1_features;
+            available_features_1_3.pNext = *available_swapchain_maintenance1_features;
         }
 
         vkGetPhysicalDeviceFeatures2(device.physical_device, *available_features);
@@ -1327,8 +1327,9 @@ createVirtualDevice :: (enabled_device_extensions : *[..] string) {
         assert(available_features.features.shaderStorageImageMultisample  == VK_TRUE); // UAV support, @Cleanup: Reconsider
         assert(available_features.features.shaderInt64 == VK_TRUE); // GL_EXT_shader_explicit_arithmetic_types support
         assert(available_features.features.shaderInt16 == VK_TRUE); // GL_EXT_shader_explicit_arithmetic_types support
-        assert(available_dynamic_rendering_features.dynamicRendering == VK_TRUE);
         device.descriptor_buffers_supported &= available_descriptor_buffer_features.descriptorBuffer == VK_TRUE; // Descriptor buffer support
+        assert(available_features_1_3.shaderDemoteToHelperInvocation == VK_TRUE);
+        assert(available_features_1_3.dynamicRendering == VK_TRUE);
         assert(available_features_1_2.storageBuffer8BitAccess == VK_TRUE);
         assert(available_features_1_2.scalarBlockLayout == VK_TRUE);
         assert(available_features_1_2.bufferDeviceAddress == VK_TRUE);
@@ -1345,14 +1346,15 @@ createVirtualDevice :: (enabled_device_extensions : *[..] string) {
         pNext            = *swapchain_maintenance1_features_to_enable,
         descriptorBuffer = VK_TRUE,
     };
-    dynamic_rendering_features_to_enable := VkPhysicalDeviceDynamicRenderingFeatures.{
-        pNext            = ifx  device.descriptor_buffers_supported
-                           then cast(*void) *descriptor_buffer_features_to_enable
-                           else cast(*void) *swapchain_maintenance1_features_to_enable,
-        dynamicRendering = VK_TRUE,
+    features_1_3_to_enable := VkPhysicalDeviceVulkan13Features.{
+        pNext                          = ifx  device.descriptor_buffers_supported
+                                         then cast(*void) *descriptor_buffer_features_to_enable
+                                         else cast(*void) *swapchain_maintenance1_features_to_enable,
+        shaderDemoteToHelperInvocation = VK_TRUE,
+        dynamicRendering               = VK_TRUE,
     };
     features_1_2_to_enable := VkPhysicalDeviceVulkan12Features.{
-        pNext                   = *dynamic_rendering_features_to_enable,
+        pNext                   = *features_1_3_to_enable,
         storageBuffer8BitAccess = VK_TRUE,
         scalarBlockLayout       = VK_TRUE,
         bufferDeviceAddress     = VK_TRUE,

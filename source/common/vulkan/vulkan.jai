@@ -195,8 +195,6 @@ VkStructureType :: enum VkEnum #specified {
     VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO                            :: 1000044001;
     // Provided by VK_VERSION_1_3
     VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO                       :: 1000044002;
-    // Provided by VK_VERSION_1_3
-    VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES           :: 1000044003;
     // Provided by VK_VERSION_1_1
     VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2                           :: 1000059000;
     // Provided by VK_VERSION_1_1
