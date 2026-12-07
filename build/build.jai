@@ -12,7 +12,7 @@ BuildArguments :: struct {
 }
 
 #run {
-    checkCompilerVersion(.{ 0, 3, 1 });
+    checkCompilerVersion(.{ 0, 3, 2 });
 
     build_options := get_build_options();
 

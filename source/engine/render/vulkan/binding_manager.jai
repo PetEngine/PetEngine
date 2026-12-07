@@ -475,14 +475,13 @@ createVulkanResourceDescriptorSetLayout :: ($set : DescriptorSet, slots : [] Des
     device  := cast(*VulkanDevice)         context.pet.render.device;
     manager := cast(*VulkanBindingManager) context.pet.render.binding_manager;
 
-    // #CompilerBug: It doesn't work with scopes, only with backticks
-    pushBindingLayout :: (type : VkDescriptorType, count : u32) #expand {
-        `binding_layouts_it.binding         = cast(u32) `it;
-        `binding_layouts_it.descriptorType  = type;
-        `binding_layouts_it.descriptorCount = count;
-        `binding_layouts_it.stageFlags      = .VK_SHADER_STAGE_VERTEX_BIT | .VK_SHADER_STAGE_FRAGMENT_BIT;
+    pushBindingLayout :: (type : VkDescriptorType, count : u32, $caller := #scope_caller) #expand {
+        caller.binding_layouts_it.binding         = cast(u32) caller.it;
+        caller.binding_layouts_it.descriptorType  = type;
+        caller.binding_layouts_it.descriptorCount = count;
+        caller.binding_layouts_it.stageFlags      = .VK_SHADER_STAGE_VERTEX_BIT | .VK_SHADER_STAGE_FRAGMENT_BIT;
 
-        `binding_layouts_it += 1;
+        caller.binding_layouts_it += 1;
     }
 
     binding_layouts    : [BindingManager.MAX_DESCRIPTOR_SET_SLOTS] VkDescriptorSetLayoutBinding;

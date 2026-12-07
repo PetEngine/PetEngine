@@ -1083,16 +1083,19 @@ END;
     return selected_physical_device_info.properties2.properties.apiVersion;
 }
 
-// #CompilerBug: It doesn't work with scopes, only with backticks
-findQueueFamily :: ($condition : Code) #expand {
-    queues_in_family_used_it := `queues_in_family_used;
+findQueueFamily :: ($condition : Code, $caller := #scope_caller) #expand {
+    queues_in_family_used_it := caller.queues_in_family_used;
 
-    for `queue_family_properties {
+    VARIABLES_SCOPE :: #scope_make(caller);
+    CONDITION_SCOPE :: #scope_make(VARIABLES_SCOPE);
+
+    for caller.queue_family_properties {
         queue_family_flags := it.queueFamilyProperties.queueFlags;
+        #scope_bind(VARIABLES_SCOPE)(queue_family_flags);
 
-        if #insert,scope() condition {
-            `queue_it.family_index      = cast(u32) it_index;
-            `queue_it.index_in_family   = queues_in_family_used_it.*;
+        if #insert,scope(CONDITION_SCOPE) condition {
+            caller.queue_it.family_index    = cast(u32) it_index;
+            caller.queue_it.index_in_family = queues_in_family_used_it.*;
             queues_in_family_used_it.* += 1;
 
             assert(queues_in_family_used_it.* <= it.queueFamilyProperties.queueCount,
@@ -1101,7 +1104,7 @@ findQueueFamily :: ($condition : Code) #expand {
                    it.queueFamilyProperties.queueCount,
                    it.queueFamilyProperties.queueFlags,
                    it_index,
-                   `queue_type);
+                   caller.queue_type);
 
             break;
         }
@@ -1151,7 +1154,6 @@ END;
 
     queues_in_family_used := pushToArena(*context.pet.arenas.per_frame, u32, queue_family_properties.count);
 
-    // #CompilerBug: It doesn't work with scopes, only with backticks
     // Find queue family indices
     for * queue_it : device.queues {
         queue_type := cast(QueueType) it_index;
@@ -1160,11 +1162,11 @@ END;
         vk_queue_other_flags := (.VK_QUEUE_GRAPHICS_BIT | .VK_QUEUE_COMPUTE_BIT) & ~vk_queue_flags;
 
         // 1. We are trying to find a queue family that supports only concrete queue type (ideal situation).
-        findQueueFamily(#code (queue_family_flags & `vk_queue_flags) && !(queue_family_flags & `vk_queue_other_flags));
+        findQueueFamily(#code (queue_family_flags & vk_queue_flags) && !(queue_family_flags & vk_queue_other_flags));
 
         if queue_it.family_index == 0xFFFF_FFFF {
             // 2. We are trying to find a queue family that supports needed queue type, but may support several queue types (ok situation).
-            findQueueFamily(#code queue_family_flags & `vk_queue_flags);
+            findQueueFamily(#code queue_family_flags & vk_queue_flags);
 
             if queue_type == .ASYNC_TRANSFER && queue_it.family_index == 0xFFFF_FFFF {
                 // According to vulkan spec, declaring transfer queue capability is optional.
